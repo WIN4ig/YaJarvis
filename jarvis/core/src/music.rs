@@ -2539,24 +2539,36 @@ fn is_pause_command(raw: &str, t: &str) -> bool {
     let (Some(first), Some(second)) = (words.next(), words.next()) else {
         return false;
     };
+    let third = words.next().unwrap_or("");
+    let deferred_time = matches!(second, "через" | "спустя")
+        || (second == "после"
+            && ["песн", "трек", "сери", "видео", "ролик", "этой", "этого"]
+                .iter()
+                .any(|p| third.starts_with(p)))
+        || (second == "в"
+            && (third.starts_with(|c: char| c.is_ascii_digit())
+                || ["секунд", "минут", "полчаса", "полтора", "час", "полночь", "полдень", "утра", "вечера", "ночи"]
+                    .iter()
+                    .any(|p| third.starts_with(p))));
     matches!(first, "стоп" | "пауза" | "приостанови" | "приостановить")
-        && [
-            "музык",
-            "трек",
-            "песн",
-            "видео",
-            "ролик",
-            "подкаст",
-            "плеер",
-            "радио",
-            "воспроизвед",
-            "книг",
-            "аудиокниг",
-            "ютуб",
-            "youtube",
-        ]
-        .iter()
-        .any(|p| second.starts_with(p))
+        && (deferred_time
+            || [
+                "музык",
+                "трек",
+                "песн",
+                "видео",
+                "ролик",
+                "подкаст",
+                "плеер",
+                "радио",
+                "воспроизвед",
+                "книг",
+                "аудиокниг",
+                "ютуб",
+                "youtube",
+            ]
+            .iter()
+            .any(|p| second.starts_with(p)))
 }
 
 pub fn command(text: &str) -> Option<(&'static str, Value, &'static str)> {
@@ -4824,6 +4836,10 @@ mod tests {
             "приостанови",
             "приостанови музыку",
             "приостановить воспроизведение",
+            "пауза через 2 минуты",
+            "стоп через 10 минут",
+            "пауза в 23:00",
+            "пауза после этой песни",
         ] {
             assert_eq!(command(pause_phrase).map(|(op, _, _)| op), Some("pause"), "{pause_phrase}");
         }
